@@ -93,7 +93,10 @@ export async function postFollowingHandoff(
 ): Promise<Record<string, unknown>> {
   const { status, body: raw } = await t.postWithStatus(path, body);
   if (status !== 202 || !isHandedOff(raw)) return raw;
-  return followJob(raw.job_id, () => t.getAbsolute(raw.poll_url), opts);
+  // Checked before the first poll: a poll_url off the base URL's origin
+  // throws PollUrlRefusedError and the API key goes nowhere (GAP-SEC-37).
+  const pollUrl = t.absoluteUrl(raw.poll_url);
+  return followJob(raw.job_id, () => t.getAbsolute(pollUrl), opts);
 }
 
 /** The state of a handed-off job (`GET handoff/{job_id}`): `{status, result?, error?}`. */

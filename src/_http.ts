@@ -20,6 +20,7 @@ import {
   KloakdError,
   RateLimitError,
   RobotsCheckUnavailableError,
+  PollUrlRefusedError,
   RobotsExitsRefusedError,
   raiseForStatus,
 } from './errors.js';
@@ -141,11 +142,23 @@ export class HttpTransport {
   /**
    * The URL of a path the API gave as absolute (`/api/v1/...`, such as a
    * 202's `poll_url`): joined to the configured base URL, as every other
-   * request is. A full http(s) URL is used as it is.
+   * request is. A full URL is used only when it is on the base URL's
+   * origin; the request carries the API key, so any other origin throws
+   * PollUrlRefusedError and nothing is sent (GAP-SEC-37).
    */
   absoluteUrl(path: string): string {
-    if (/^https?:\/\//.test(path)) return path;
-    return `${this._baseUrl}/${path.replace(/^\//, '')}`;
+    const allowed = new URL(this._baseUrl).origin;
+    // A scheme ("https:", "javascript:") or a scheme-relative "//host" is a
+    // full URL; anything else is a path joined to the base URL.
+    const full = /^[a-z][a-z0-9+.-]*:/i.test(path) || /^[\\/]{2}/.test(path);
+    let resolved: URL;
+    try {
+      resolved = full ? new URL(path, `${this._baseUrl}/`) : new URL(`${this._baseUrl}/${path.replace(/^\//, '')}`);
+    } catch {
+      throw new PollUrlRefusedError(path, allowed);
+    }
+    if (resolved.origin !== allowed) throw new PollUrlRefusedError(path, allowed);
+    return resolved.toString();
   }
 
   async request<T = Record<string, unknown>>(

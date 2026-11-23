@@ -348,6 +348,25 @@ export class JobTimeoutError extends KloakdError {
   }
 }
 
+/**
+ * A 202's `poll_url` is not on the configured base URL's origin. The poll
+ * carries the API key, so the SDK does not follow it and sends nothing
+ * there (GAP-SEC-37). A relative `poll_url` (what the API sends) is always
+ * followed on the base URL.
+ */
+export class PollUrlRefusedError extends KloakdError {
+  readonly pollUrl: string;
+  /** The configured base URL's origin, the only one a poll goes to. */
+  readonly allowedOrigin: string;
+
+  constructor(pollUrl: string, allowedOrigin: string) {
+    super(`Refusing to poll ${pollUrl}: not on ${allowedOrigin}`, 0, 'poll_url_refused');
+    this.name = 'PollUrlRefusedError';
+    this.pollUrl = pollUrl;
+    this.allowedOrigin = allowedOrigin;
+  }
+}
+
 /** FastAPI's 422 body: `detail` is a list of `{loc, msg, type}`. */
 function validationMessage(items: unknown[]): string {
   return items

@@ -22,6 +22,7 @@ export {
   KloakdError,
   NotEntitledError,
   PaymentRequiredError,
+  PollUrlRefusedError,
   QuotaExceededError,
   RateLimitError,
   RobotsCheckUnavailableError,

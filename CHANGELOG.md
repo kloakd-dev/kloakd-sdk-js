@@ -5,6 +5,15 @@ Only 0.1.0 and 0.4.0 were published to npm before 0.5.0; 0.2.0 and 0.3.0 were ne
 
 ## [Unreleased]
 
+### Security: a hand-off is polled only on the base URL's origin (GAP-SEC-37)
+
+- A 202's `poll_url` that is a full URL on another origin (scheme, host or
+  port), scheme-relative (`//host`) or not http(s) now throws
+  `PollUrlRefusedError` (code `poll_url_refused`, `pollUrl`,
+  `allowedOrigin`) before any poll; the API key is not sent there. Before,
+  a full `http(s)` URL was polled as it was, with the API key. The API
+  sends a path, which is followed on the base URL as before.
+
 ### Added: robots.txt acknowledgement
 
 For the robots.txt contract of kobe-scraper `core/compliance/robots.py`

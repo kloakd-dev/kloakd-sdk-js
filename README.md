@@ -614,6 +614,7 @@ Every error extends `KloakdError` (`statusCode`, `message`, `code`: the API's er
 | `ApiError` | Any other error status. A 422 carries the API's validation messages. `code` holds the API's error code, for example 409 `invalid_batch_transition` and 503 `dispatch_failed` on the batch calls. |
 | `JobFailedError` | A handed-off job failed or expired (`jobId`). |
 | `JobTimeoutError` | A job was still running when the wait ran out (`jobId`). |
+| `PollUrlRefusedError` | A 202's `poll_url` is not on the base URL's origin (`pollUrl`, `allowedOrigin`). The poll carries your API key, so it is not followed and nothing is sent there. |
 
 ### Retries
 

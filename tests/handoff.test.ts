@@ -3,7 +3,7 @@
  * and the fetch continues as a job (Cloudflare closes requests at 100 s).
  */
 import { followJob } from '../src/_handoff.js';
-import { JobFailedError, JobTimeoutError } from '../src/errors.js';
+import { JobFailedError, JobTimeoutError, KloakdError, PollUrlRefusedError } from '../src/errors.js';
 import { callUrl, makeClient, mockFetchSequence, parseCallBody } from './helpers.js';
 
 type Calls = { mock: { calls: unknown[][] } };
@@ -127,5 +127,43 @@ describe('followJob backoff', () => {
       spy.mockRestore();
     }
     expect(waits).toEqual([4000, 6000, 9000, 13500, 15000, 15000, 15000]);
+  });
+});
+
+// GAP-SEC-37: the poll carries the API key, so it goes only to the base URL's origin.
+describe('a poll_url off the base URL origin', () => {
+  const offOrigin = [
+    'https://evil.example/api/v1/organizations/o/handoff/h-1',
+    '//evil.example/api/v1/organizations/o/handoff/h-1',
+    'http://api.kloakd.dev/api/v1/organizations/o/handoff/h-1', // another scheme
+    'https://api.kloakd.dev:8443/api/v1/organizations/o/handoff/h-1', // another port
+    'https://api.kloakd.dev.evil.example/handoff/h-1',
+    'https://api.kloakd.dev@evil.example/handoff/h-1',
+    '/\\evil.example/handoff/h-1', // a browser reads /\ as //
+    'javascript:alert(1)',
+  ];
+
+  it.each(offOrigin)('%s throws PollUrlRefusedError and sends nothing there', async (pollUrl) => {
+    const fetch = mockFetchSequence([
+      { body: { ...HANDOFF_202, poll_url: pollUrl }, status: 202 },
+      { body: { job_id: 'h-1', status: 'completed', result: {} } },
+    ]);
+    const err = await makeClient(fetch).kolektr.page('https://e.com', { pollIntervalMs: 1 }).catch((e) => e);
+    expect(err).toBeInstanceOf(PollUrlRefusedError);
+    expect(err).toBeInstanceOf(KloakdError);
+    expect([err.pollUrl, err.allowedOrigin, err.code]).toEqual([pollUrl, 'https://api.kloakd.dev', 'poll_url_refused']);
+    const calls = (fetch as unknown as Calls).mock.calls;
+    expect(calls).toHaveLength(1); // the POST only: no poll was sent
+  });
+
+  it('a full poll_url on the base URL origin is followed', async () => {
+    const pollUrl = `https://api.kloakd.dev/api/v1/organizations/${ORG}/handoff/h-1`;
+    const fetch = mockFetchSequence([
+      { body: { ...HANDOFF_202, poll_url: pollUrl }, status: 202 },
+      { body: { job_id: 'h-1', status: 'completed', result: { success: true, records: [] } } },
+    ]);
+    const r = await makeClient(fetch).kolektr.page('https://e.com', { pollIntervalMs: 1 });
+    expect(r.ok).toBe(true);
+    expect(callUrl((fetch as unknown as Calls).mock.calls[1]!)).toBe(pollUrl);
   });
 });
