@@ -106,6 +106,17 @@ describe('batch jobs: create, read, list, results', () => {
     expect(urlOf(bare).search).toBe('');
   });
 
+  it('listBatchJobs sends each status as a repeated status parameter (GAP-SDK-32)', async () => {
+    const f = mockFetch({ total: 1, batch_jobs: [batch('failed')] });
+    const out = await makeClient(f).listBatchJobs({ pageSize: 10, status: ['failed', 'held_quota'] });
+    expect(urlOf(f).searchParams.getAll('status')).toEqual(['failed', 'held_quota']);
+    expect(urlOf(f).searchParams.get('page_size')).toBe('10');
+    expect(out.total).toBe(1);
+    const none = mockFetch({ total: 0, batch_jobs: [] });
+    await makeClient(none).listBatchJobs({ status: [] });
+    expect(urlOf(none).search).toBe('');
+  });
+
   it('getBatchJobResults reads the items and the counts, and pages with limit and offset', async () => {
     const f = mockFetch({
       batch_job_id: 'b-1',

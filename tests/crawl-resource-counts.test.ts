@@ -7,7 +7,9 @@
  */
 import { makeClient, mockFetch, mockFetchSequence } from './helpers.js';
 
-const RESOURCE_BYTES = { document: 52340, script: 310200, data: 4100 };
+// `outside_pages`: the crawl's requests outside its pages, on the status only
+// (kobe-scraper a91d6788 `modules/webgrph/module.py:1275`, GAP-R1W-425).
+const RESOURCE_BYTES = { document: 52340, script: 310200, data: 4100, outside_pages: 34909 };
 const BLOCKED = { images: 41, fonts: 6, tracking: 12 };
 const STATUS = {
   crawl_id: 'c1', status: 'completed', organization_id: 'o', total_pages: 1, max_depth_reached: 0,

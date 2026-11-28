@@ -21,6 +21,7 @@
  */
 
 import { HttpTransport } from './_http.js';
+import type { QueryParams } from './_http.js';
 import { getHandoff, postFollowingHandoff, waitForHandoff } from './_handoff.js';
 import { query, seg, withRobotsAck } from './_params.js';
 import type { RobotsAcknowledgementOption } from './_params.js';
@@ -363,9 +364,20 @@ export class Kloakd {
     return parseBatchJob(await this._transport.get(`batch-jobs/${seg(batchJobId)}`));
   }
 
-  /** The organisation's batch jobs, newest first (`GET batch-jobs`; `pageSize` 1 to 100, default 20). */
-  async listBatchJobs(opts: { page?: number; pageSize?: number } = {}): Promise<BatchJobsPage> {
-    const raw = await this._transport.get('batch-jobs', query({ page: opts.page, page_size: opts.pageSize }));
+  /**
+   * The organisation's batch jobs, newest first (`GET batch-jobs`; `pageSize`
+   * 1 to 100, default 20). `status`: only batches in these states (`pending`,
+   * `running`, `paused`, `completed`, `failed`, `cancelled`, `held_quota`;
+   * any other value is the API's 422), sent as one repeated `status`
+   * parameter; `total` then counts the matching batches. Empty or left out:
+   * every state.
+   */
+  async listBatchJobs(
+    opts: { page?: number; pageSize?: number; status?: string[] } = {},
+  ): Promise<BatchJobsPage> {
+    const params: QueryParams = query({ page: opts.page, page_size: opts.pageSize }) ?? {};
+    if (opts.status !== undefined && opts.status.length > 0) params['status'] = [...opts.status];
+    const raw = await this._transport.request('GET', 'batch-jobs', undefined, Object.keys(params).length > 0 ? params : undefined);
     return {
       total: Number(raw['total'] ?? 0),
       batchJobs: ((raw['batch_jobs'] as Raw[] | undefined) ?? []).map(parseBatchJob),
