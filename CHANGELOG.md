@@ -5,6 +5,21 @@ Only 0.1.0 and 0.4.0 were published to npm before 0.5.0; 0.2.0 and 0.3.0 were ne
 
 ## [Unreleased]
 
+### Added: crawl resource counts (28 November 2026; GAP-SDK-31)
+
+For kobe-scraper main 3ea9db55 (`modules/webgrph/router.py:112-113`,
+`:197-198`). `ROUTES.md` lists the routes.
+
+- `CrawlResult.resourceBytes` and `blockedRequests`, and the same two on
+  `PageNode`: maps of request category to number (bytes fetched; requests
+  the extras setting blocked), null when the API reports none.
+- `continueCrawl` and `continueCrawlExtract` docs: pages an earlier part did
+  not get are asked for again, and each attempt uses data.
+- `PageOptions.level` docs: with no level, a Level 1 run that falls short
+  moves to Level 2 once, which uses more data.
+- `kolektr.listJobs`, `listContent`, `listScrapers` docs: page sizes 1 to
+  100, `page` from 1 (the API answers 422 outside them).
+
 ### Added: robots.txt acknowledgement
 
 For the robots.txt contract of kobe-scraper `core/compliance/robots.py`

@@ -9,6 +9,18 @@ method and fails on any request that is not a live route.
 
 All paths are under `/api/v1/organizations/{organization_id}/`.
 
+## Unreleased: crawl resource counts and Kolektr list bounds
+
+From kobe-scraper main 3ea9db55. No route is added or removed.
+
+| Method | Path | Unreleased |
+|---|---|---|
+| GET | webgrph/crawl/{crawl_id} | reads `resource_bytes` and `blocked_requests` (`CrawlStatusResponse`, `modules/webgrph/router.py:197-198`) into `CrawlResult.resourceBytes`, `blockedRequests` |
+| GET | webgrph/crawl/{crawl_id}/pages | reads `metadata.resource_bytes` and `metadata.blocked_requests` (`NodeMetadata`, `router.py:112-113`) into `PageNode.resourceBytes`, `blockedRequests` |
+| GET | kolektr/jobs | `page` from 1, `limit` 1 to 100; 422 outside them (`modules/kolektr/router.py:947`, `:953-954`) |
+| GET | kolektr/scrapers | `page` from 1, `page_size` 1 to 100; 422 outside them (`router.py:1045-1046`) |
+| GET | kolektr/content | `page` from 1, `page_size` 1 to 100; 422 outside them (`router.py:1189-1190`) |
+
 ## Unreleased: robots.txt acknowledgement
 
 From kobe-scraper `core/compliance/robots.py` (`RobotsAcknowledgementField`,

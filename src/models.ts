@@ -98,6 +98,15 @@ export interface PageNode {
   fetchStatus: string | null;
   /** Why an `unfetched` page was not obtained (`metadata.fetch_error`), or null. */
   fetchError: string | null;
+  /**
+   * What fetching the page weighed, in bytes by request category
+   * (`metadata.resource_bytes`: `document`, `script`, `data`, `images`,
+   * `media`, `fonts`, `stylesheets`, `tracking`), every attempt's, failed ones
+   * included. Null when not reported.
+   */
+  resourceBytes: Record<string, number> | null;
+  /** The requests the job's extras setting blocked, by category (`metadata.blocked_requests`), or null. */
+  blockedRequests: Record<string, number> | null;
 }
 
 /**
@@ -162,6 +171,13 @@ export interface CrawlResult extends Paginated {
   maxDataMb: number | null;
   /** The page extras the crawl loads (`include_resources`); null when the API did not send them. */
   includeResources: string[] | null;
+  /**
+   * The crawl's pages' fetch weight in bytes, summed by request category
+   * (`resource_bytes`), every attempt's. Null until the crawl reports it.
+   */
+  resourceBytes: Record<string, number> | null;
+  /** The requests the extras setting blocked, summed by category (`blocked_requests`). Null until reported. */
+  blockedRequests: Record<string, number> | null;
   readonly ok: boolean;
 }
 

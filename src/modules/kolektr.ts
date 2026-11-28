@@ -121,6 +121,12 @@ export function toSchemaSpec(schema: ExtractSchema, itemSelector?: string): Reco
 /** Extraction options; the poll options apply when the API hands the extraction off as a job (202). */
 export interface PageOptions extends HandoffOptions, RobotsAcknowledgementOption {
   schema?: ExtractSchema;
+  /**
+   * `level1` or `level2`; left out, the API chooses. In automatic mode a
+   * Level 1 run that fails, or has no value for any asked field, moves to
+   * Level 2 once, which uses more data (`levelReason` then says
+   * `moved to level2: …`). `level1` keeps it at Level 1.
+   */
   level?: string;
   fetchArtifactId?: string;
   sessionArtifactId?: string;
@@ -248,21 +254,21 @@ export class KolektrNamespace {
     );
   }
 
-  /** Content items: `{items, total, page, page_size}`. */
+  /** Content items: `{items, total, page, page_size}`. `page` from 1, `pageSize` 1–100 (422 outside). */
   async listContent(opts: { page?: number; pageSize?: number; search?: string } = {}): Promise<Record<string, unknown>> {
     return this._t.get('kolektr/content', query({ page: opts?.page, page_size: opts?.pageSize, search: opts?.search }));
   }
   async getContent(itemId: string): Promise<Record<string, unknown>> { return this._t.get(`kolektr/content/${seg(itemId)}`); }
   async deleteContent(itemId: string): Promise<void> { await this._t.delete(`kolektr/content/${seg(itemId)}`); }
 
-  /** Extraction jobs: `{jobs, total, page, limit}`. */
+  /** Extraction jobs: `{jobs, total, page, limit}`. `page` from 1, `limit` 1–100 (422 outside). */
   async listJobs(opts: { page?: number; limit?: number; statusFilter?: string } = {}): Promise<Record<string, unknown>> {
     return this._t.get('kolektr/jobs', query({ page: opts?.page, limit: opts?.limit, status_filter: opts?.statusFilter }));
   }
   async getJob(jobId: string): Promise<Record<string, unknown>> { return this._t.get(`kolektr/jobs/${seg(jobId)}`); }
   async getJobStatus(jobId: string): Promise<Record<string, unknown>> { return this._t.get(`kolektr/extraction-jobs/${seg(jobId)}/status`); }
 
-  /** Scraper configs: `{scrapers, total, page, page_size, has_next, has_prev}`. */
+  /** Scraper configs: `{scrapers, total, page, page_size, has_next, has_prev}`. `page` from 1, `pageSize` 1–100 (422 outside). */
   async listScrapers(opts: { page?: number; pageSize?: number; isTemplate?: boolean } = {}): Promise<Record<string, unknown>> {
     return this._t.get('kolektr/scrapers', query({ page: opts?.page, page_size: opts?.pageSize, is_template: opts?.isTemplate }));
   }
