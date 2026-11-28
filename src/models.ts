@@ -173,7 +173,10 @@ export interface CrawlResult extends Paginated {
   includeResources: string[] | null;
   /**
    * The crawl's pages' fetch weight in bytes, summed by request category
-   * (`resource_bytes`), every attempt's. Null until the crawl reports it.
+   * (`resource_bytes`), every attempt's; and `outside_pages`, the crawl's
+   * requests that belong to no page (robots.txt, sitemaps, API probes), so
+   * the categories come close to the crawl's data use. A page's own
+   * `resourceBytes` has no `outside_pages`. Null until the crawl reports it.
    */
   resourceBytes: Record<string, number> | null;
   /** The requests the extras setting blocked, summed by category (`blocked_requests`). Null until reported. */
@@ -236,6 +239,11 @@ export interface CrawlEstimateSite {
   sitemapPages: number | null;
   /** Same-host links on the start page; null when it was not fetched. */
   homepageLinks: number | null;
+  /**
+   * Why the probe found less, or null: for example that the site did not
+   * answer, or that the sitemap could not be read within the probe's 12 s
+   * and no page of it was counted (which does not mean the site has none).
+   */
   probeError: string | null;
 }
 
