@@ -322,6 +322,24 @@ export class ApiError extends KloakdError {
   }
 }
 
+/**
+ * 503 `crawler_task_not_run`: `fetchyr.authenticate`, `detectForms` or
+ * `fillForm` did not run to its end on a crawler (kobe-scraper
+ * modules/fetchyr/router.py `_not_run`). `message` is the API's
+ * `detail.message`; `reason` its `detail.reason`: `no_crawler_free` (try
+ * again shortly), `episode_overran`, `episode_task_failed` or `not_run`.
+ * An `ApiError`; not retried (a `POST`).
+ */
+export class CrawlerTaskNotRunError extends ApiError {
+  readonly reason: string;
+
+  constructor(message: string, reason = '') {
+    super(message, 503, 'crawler_task_not_run');
+    this.name = 'CrawlerTaskNotRunError';
+    this.reason = reason;
+  }
+}
+
 /** A job the API handed off (202) or started (`fetchAsync`) ended as failed. */
 export class JobFailedError extends KloakdError {
   readonly jobId: string;
@@ -455,6 +473,10 @@ export function raiseForStatus(
   }
   if (statusCode === 503 && code === 'billing_unavailable') {
     throw new BillingUnavailableError(detail, retryHeader ?? 30);
+  }
+  if (statusCode === 503 && code === 'crawler_task_not_run') {
+    // modules/fetchyr/router.py _not_run (GAP-R1W-453).
+    throw new CrawlerTaskNotRunError(detail, str('reason') ?? '');
   }
   if (statusCode === 503 && code === 'ROBOTS_CHECK_UNAVAILABLE') {
     // core/compliance/robots.py unavailable().

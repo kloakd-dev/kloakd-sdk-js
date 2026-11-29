@@ -16,6 +16,7 @@ export {
   BillingUnavailableError,
   ConcurrencyLimitError,
   CostAcknowledgementRequiredError,
+  CrawlerTaskNotRunError,
   ForbiddenError,
   JobFailedError,
   JobTimeoutError,

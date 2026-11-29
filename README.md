@@ -608,6 +608,7 @@ Every error extends `KloakdError` (`statusCode`, `message`, `code`: the API's er
 | `QuotaExceededError` | 429 `gb_exhausted`: the plan's GB are used up (`tier`, `upgradeUrl`). |
 | `RobotsDisallowedError` | 409 `ROBOTS_DISALLOWED`: the site's robots.txt stopped the call (`reason`, `host`, `rule`, `url`, `redirectedFrom`, `termsVersion`). Call again with `robotsAcknowledgedHosts: [err.host]` to go past it; see robots.txt above. Not retried. |
 | `BillingUnavailableError` | 503 `billing_unavailable`: usage could not be checked; nothing was started. |
+| `CrawlerTaskNotRunError` | 503 `crawler_task_not_run`: `fetchyr.authenticate`, `detectForms` or `fillForm` did not run to its end on a crawler (`reason`: `no_crawler_free`, `episode_overran`, `episode_task_failed` or `not_run`; `message` is the API's text). Extends `ApiError`. Not retried. |
 | `RobotsCheckUnavailableError` | 503 `ROBOTS_CHECK_UNAVAILABLE`: KLOAKD could not read the site's robots.txt (`host`, `reason`, `retryAfter`); nothing was fetched and there is nothing to acknowledge. |
 | `RobotsExitsRefusedError` | 503 `ROBOTS_CHECK_UNAVAILABLE` with `reason` `exits_refused`: every exit refused to connect to the site. Extends `RobotsCheckUnavailableError`. Not retried. |
 | `UpstreamError` | 502. |

@@ -5,6 +5,19 @@ Only 0.1.0 and 0.4.0 were published to npm before 0.5.0; 0.2.0 and 0.3.0 were ne
 
 ## [Unreleased]
 
+### Added: Fetchyr's 503 when no crawler ran the task (29 November 2026; GAP-SDK-34)
+
+For kobe-scraper f947fdc9 and later (`modules/fetchyr/router.py`
+`_not_run`, GAP-R1W-453).
+
+- `CrawlerTaskNotRunError`, which extends `ApiError` (503, `code`
+  `crawler_task_not_run`): `fetchyr.authenticate`, `detectForms` and
+  `fillForm` throw it when the task did not run to its end on a crawler.
+  `reason` is the API's `detail.reason` (`no_crawler_free`,
+  `episode_overran`, `episode_task_failed` or `not_run`) and `message` its
+  `detail.message`. Not retried (a `POST`). A 503 whose `detail` is a
+  string is still an `ApiError` with that text.
+
 ### Added: batch list by status (28 November 2026; GAP-SDK-32)
 
 For kobe-scraper main fdc554a4 and later (`kernel/jobs_runs_router.py`
