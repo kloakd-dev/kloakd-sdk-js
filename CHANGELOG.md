@@ -5,6 +5,42 @@ Only 0.1.0 and 0.4.0 were published to npm before 0.5.0; 0.2.0 and 0.3.0 were ne
 
 ## [Unreleased]
 
+### Added: batch list by status (28 November 2026; GAP-SDK-32)
+
+For kobe-scraper main fdc554a4 and later (`kernel/jobs_runs_router.py`
+`list_batch_jobs`). `ROUTES.md` lists the routes.
+
+- `client.listBatchJobs({ page, pageSize, status })`: `status` is a list of
+  states (`pending`, `running`, `paused`, `completed`, `failed`,
+  `cancelled`, `held_quota`), sent as the repeated `status` query
+  parameter; empty or left out sends none. `total` then counts the matching
+  batches. A state the API does not know is an `ApiError` (422).
+
+### Changed: crawl data docs (28 November 2026; GAP-SDK-33)
+
+- `CrawlResult.resourceBytes` docs: the crawl's status also counts
+  `outside_pages`, the crawl's requests that belong to no page (robots.txt,
+  sitemaps, API probes); a `PageNode`'s own `resourceBytes` never has it.
+  The map is read whole, so the key was already passed through.
+- `CrawlEstimateSite.probeError` docs: it says why the probe found less,
+  for example that the sitemap could not be read within the probe's 12 s
+  and no page of it was counted (which does not mean the site has none).
+
+### API changes seen through the SDK (no SDK code changed)
+
+- `POST batch-jobs` checks its body: a body that is not an object, or
+  `urls` that is not a list, is an `ApiError` 422 with FastAPI's validation
+  list in `detail` (kobe-scraper fdc554a4, `BatchJobCreate`, GAP-BATCH-12).
+  An empty `urls` list is still 422 with the sentence
+  `urls must be a non-empty list`.
+- Evadr and Fetchyr answer an unexpected failure with a fixed text, never
+  its cause (kobe-scraper `modules/evadr/router.py:319`,
+  `modules/fetchyr/router.py:31`; GAP-SEC-63): a failed `evadr.fetch` is an
+  `UpstreamError` "Upstream fetch failed: Fetch failed". A fetch that used
+  up the organisation's data allowance while it ran is now a
+  `QuotaExceededError` (429 `gb_exhausted`), not a 502 whose text began
+  `Fetch failed: gb_exhausted`.
+
 ### Added: crawl resource counts (28 November 2026; GAP-SDK-31)
 
 For kobe-scraper main 3ea9db55 (`modules/webgrph/router.py:112-113`,
