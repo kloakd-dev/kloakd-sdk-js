@@ -1,4 +1,4 @@
-# Routes the SDK calls (0.7.0)
+# Routes the SDK calls (0.8.0)
 
 Checked against the API's route list (`tests/fixtures/routes.tsv`, generated
 from kobe-scraper integration/2026-11-12b at 228857dc with the module routers
@@ -9,11 +9,11 @@ method and fails on any request that is not a live route.
 
 All paths are under `/api/v1/organizations/{organization_id}/`.
 
-## Unreleased: crawl resource counts and Kolektr list bounds
+## 0.8.0: crawl resource counts and Kolektr list bounds
 
 From kobe-scraper main 3ea9db55. No route is added or removed.
 
-| Method | Path | Unreleased |
+| Method | Path | 0.8.0 |
 |---|---|---|
 | GET | webgrph/crawl/{crawl_id} | reads `resource_bytes` and `blocked_requests` (`CrawlStatusResponse`, `modules/webgrph/router.py:197-198`) into `CrawlResult.resourceBytes`, `blockedRequests` |
 | GET | webgrph/crawl/{crawl_id}/pages | reads `metadata.resource_bytes` and `metadata.blocked_requests` (`NodeMetadata`, `router.py:112-113`) into `PageNode.resourceBytes`, `blockedRequests` |
@@ -21,12 +21,12 @@ From kobe-scraper main 3ea9db55. No route is added or removed.
 | GET | kolektr/scrapers | `page` from 1, `page_size` 1 to 100; 422 outside them (`router.py:1045-1046`) |
 | GET | kolektr/content | `page` from 1, `page_size` 1 to 100; 422 outside them (`router.py:1189-1190`) |
 
-## Unreleased: robots.txt acknowledgement
+## 0.8.0: robots.txt acknowledgement
 
 From kobe-scraper `core/compliance/robots.py` (`RobotsAcknowledgementField`,
 `stop_detail`, `unavailable`; deployed 19 Nov 2026). The paths are unchanged.
 
-| Method | Path | Unreleased |
+| Method | Path | 0.8.0 |
 |---|---|---|
 | POST | evadr/fetch, evadr/fetch/async, evadr/scan, evadr/profile | also send `robots_acknowledged_hosts?` (`fetch`, `fetchAsync`, `fetchStream`, `scan`, `profile`) |
 | POST | kolektr/extract | also send `robots_acknowledged_hosts?` (`page`, `pageAll`) |
@@ -40,12 +40,12 @@ Not called by this SDK although they take the field: `analysis/complexity`,
 `analysis/site-profile`, `analysis/page-structure`, `analysis/element-preview`,
 `analysis/validate-selectors` and `batch/url-import`.
 
-## Unreleased: crawl estimate and continue with options
+## 0.8.0: crawl estimate and continue with options
 
 From the crawl-estimate API contract of 14 Nov 2026 (backend branch
 feature/2026-11-14-crawl-estimate, not yet merged).
 
-| Method | Path | Unreleased |
+| Method | Path | 0.8.0 |
 |---|---|---|
 | POST | webgrph/crawl/estimate | new `webgrph.estimateCrawl`; body `{url, max_depth?, max_pages?}`; not metered; returns `CrawlEstimate` |
 | POST | webgrph/crawl-extract/estimate | new `webgrph.estimateCrawlExtract`; body `{url, max_depth?, max_pages?, extract?}`; needs Kolektr |
@@ -53,12 +53,12 @@ feature/2026-11-14-crawl-estimate, not yet merged).
 | POST | webgrph/crawl-extract/{job_id}/continue | new `webgrph.continueCrawlExtract`; same body |
 | GET | webgrph/crawl/{id}, webgrph/crawl-extract/{job_id} | also read `time_budget_s`, `elapsed_s`, `est_remaining_s` (null until reported) |
 
-## Unreleased: cost control
+## 0.8.0: cost control
 
 From the cost-control contract of 15 Nov 2026 (`COST-CONTROL-CONTRACT.md`;
 backend branch feature/2026-11-15-cost-control, not yet merged).
 
-| Method | Path | Unreleased |
+| Method | Path | 0.8.0 |
 |---|---|---|
 | POST | webgrph/map | new `webgrph.mapSite`; body `{url, max_urls?}`; returns `SiteMap`; metered like a crawl |
 | GET | artifacts/{artifact_id} | new `client.getArtifact`; returns `Artifact`; 404 `Artifact not found`, 403 wrong organisation, 422 not a UUID |
