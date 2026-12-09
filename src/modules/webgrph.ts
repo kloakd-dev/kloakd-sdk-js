@@ -43,7 +43,15 @@ function parsePageNode(n: Record<string, unknown>): PageNode {
     isGrouping: Boolean(metadata['is_grouping'] ?? n['is_grouping'] ?? false),
     fetchStatus: (metadata['fetch_status'] as string | undefined) ?? null,
     fetchError: (metadata['fetch_error'] as string | undefined) ?? null,
+    resourceBytes: counts(metadata['resource_bytes']),
+    blockedRequests: counts(metadata['blocked_requests']),
   };
+}
+
+/** A map of request category to number (`resource_bytes`, `blocked_requests`); null when the API sent none. */
+function counts(v: unknown): Record<string, number> | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, n]) => [k, Number(n ?? 0)]));
 }
 
 /** The pages endpoint's default page size (modules/webgrph/router.py PAGES_DEFAULT_LIMIT). */
@@ -574,7 +582,11 @@ export class WebgrphNamespace {
    * Carry on a crawl that stopped at its time budget
    * (`POST webgrph/crawl/{crawl_id}/continue`, answered 202): the crawl is
    * queued again under the same id and asks for the pages it had found and
-   * not yet requested. Only for an ended crawl whose `resumable` is true;
+   * not yet requested. Pages an earlier part asked for and did not get
+   * (`fetchStatus` `unfetched`) are asked for again, within `maxDepth`, and
+   * each attempt uses data like any other fetch; a page the site answered
+   * 404 or 410, one robots.txt stopped, files and API endpoints are not.
+   * Pages already fetched are not fetched again. Only for an ended crawl whose `resumable` is true;
    * any other crawl is a 409 (ApiError). It counts against the quota as a
    * crawl does (402, 409 or 429 when there is none). Wait for it with
    * `waitForCrawl(crawlId)`.
@@ -723,7 +735,9 @@ export class WebgrphNamespace {
   /**
    * Carry on a crawl-extract job whose crawl stopped early
    * (`POST webgrph/crawl-extract/{job_id}/continue`, answered 202): the
-   * job's crawl continues and the new pages are extracted. Without options
+   * job's crawl continues (asking again, as `continueCrawl` does, for the
+   * pages an earlier part did not get; each attempt uses data) and the new
+   * pages are extracted. Without options
    * no body is sent. The answer carries the limits the job now runs with,
    * its links and, when the API sends them, the new time budget, the time
    * already used and the data limit. Wait for the job with
@@ -962,6 +976,8 @@ function crawlResult(status: Record<string, unknown>, url: string, pages: PageNo
     dataUsedMb: num(status['data_used_mb']),
     maxDataMb: num(status['max_data_mb']),
     includeResources: strings(status['include_resources']),
+    resourceBytes: counts(status['resource_bytes']),
+    blockedRequests: counts(status['blocked_requests']),
     hasMore: false,
     total: pages.length,
   };

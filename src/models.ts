@@ -98,6 +98,15 @@ export interface PageNode {
   fetchStatus: string | null;
   /** Why an `unfetched` page was not obtained (`metadata.fetch_error`), or null. */
   fetchError: string | null;
+  /**
+   * What fetching the page weighed, in bytes by request category
+   * (`metadata.resource_bytes`: `document`, `script`, `data`, `images`,
+   * `media`, `fonts`, `stylesheets`, `tracking`), every attempt's, failed ones
+   * included. Null when not reported.
+   */
+  resourceBytes: Record<string, number> | null;
+  /** The requests the job's extras setting blocked, by category (`metadata.blocked_requests`), or null. */
+  blockedRequests: Record<string, number> | null;
 }
 
 /**
@@ -162,6 +171,16 @@ export interface CrawlResult extends Paginated {
   maxDataMb: number | null;
   /** The page extras the crawl loads (`include_resources`); null when the API did not send them. */
   includeResources: string[] | null;
+  /**
+   * The crawl's pages' fetch weight in bytes, summed by request category
+   * (`resource_bytes`), every attempt's; and `outside_pages`, the crawl's
+   * requests that belong to no page (robots.txt, sitemaps, API probes), so
+   * the categories come close to the crawl's data use. A page's own
+   * `resourceBytes` has no `outside_pages`. Null until the crawl reports it.
+   */
+  resourceBytes: Record<string, number> | null;
+  /** The requests the extras setting blocked, summed by category (`blocked_requests`). Null until reported. */
+  blockedRequests: Record<string, number> | null;
   readonly ok: boolean;
 }
 
@@ -220,6 +239,11 @@ export interface CrawlEstimateSite {
   sitemapPages: number | null;
   /** Same-host links on the start page; null when it was not fetched. */
   homepageLinks: number | null;
+  /**
+   * Why the probe found less, or null: for example that the site did not
+   * answer, or that the sitemap could not be read within the probe's 12 s
+   * and no page of it was counted (which does not mean the site has none).
+   */
   probeError: string | null;
 }
 
