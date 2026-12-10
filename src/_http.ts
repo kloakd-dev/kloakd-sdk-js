@@ -124,7 +124,8 @@ export class HttpTransport {
   authHeaders(): Record<string, string> {
     return {
       Authorization: `Bearer ${this._apiKey}`,
-      'X-Kloakd-Organization': this._organizationId,
+      // Kloakd.fromApiKey asks whoami before it knows the organisation.
+      ...(this._organizationId ? { 'X-Kloakd-Organization': this._organizationId } : {}),
       'X-Kloakd-SDK': sdkHeader(),
       'User-Agent': USER_AGENT,
       'Content-Type': 'application/json',

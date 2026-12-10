@@ -46,6 +46,9 @@ import { SkanyrNamespace } from './modules/skanyr.js';
 import { WebgrphNamespace } from './modules/webgrph.js';
 import type { CrawlOptions } from './modules/webgrph.js';
 import type {
+  Usage,
+  UsagePeriod,
+  WhoAmI,
   Artifact,
   BatchJob,
   BatchJobItem,
@@ -66,6 +69,53 @@ import type {
 } from './models.js';
 
 const DEFAULT_BASE_URL = 'https://api.kloakd.dev';
+const WHOAMI_PATH = '/api/v1/auth/whoami';
+
+const textOrNull = (v: unknown): string | null => (v === undefined || v === null ? null : String(v));
+const numberOrNull = (v: unknown): number | null => (v === undefined || v === null ? null : Number(v));
+
+function parseWhoAmI(raw: Record<string, unknown>): WhoAmI {
+  return {
+    organizationId: String(raw['organization_id'] ?? ''),
+    organizationSlug: textOrNull(raw['organization_slug']),
+    organizationName: textOrNull(raw['organization_name']),
+    planTier: String(raw['plan_tier'] ?? ''),
+    entitledModules: Array.isArray(raw['entitled_modules']) ? raw['entitled_modules'].map(String) : [],
+    credential: String(raw['credential'] ?? ''),
+    raw,
+  };
+}
+
+function parseUsage(raw: Record<string, unknown>): Usage {
+  const kinds = raw['by_kind_bytes'];
+  const periods: UsagePeriod[] = Array.isArray(raw['periods'])
+    ? (raw['periods'] as unknown[])
+        .filter((p): p is Record<string, unknown> => p !== null && typeof p === 'object')
+        .map((p) => ({
+          periodStart: textOrNull(p['period_start']),
+          periodEnd: textOrNull(p['period_end']),
+          gbUsed: Number(p['gb_used'] ?? 0),
+        }))
+    : [];
+  return {
+    tier: String(raw['tier'] ?? ''),
+    allowed: Boolean(raw['allowed']),
+    reason: textOrNull(raw['reason']),
+    periodStart: textOrNull(raw['period_start']),
+    periodEnd: textOrNull(raw['period_end']),
+    gbUsed: Number(raw['gb_used'] ?? 0),
+    gbLimit: numberOrNull(raw['gb_limit']),
+    gbRemaining: numberOrNull(raw['gb_remaining']),
+    gbPct: numberOrNull(raw['gb_pct']),
+    topupGbRemaining: Number(raw['topup_gb_remaining'] ?? 0),
+    byKindBytes:
+      kinds !== null && typeof kinds === 'object'
+        ? Object.fromEntries(Object.entries(kinds as Record<string, unknown>).map(([k, v]) => [k, Number(v)]))
+        : {},
+    periods,
+    raw,
+  };
+}
 /**
  * Seconds. Above the API's 85 s synchronous wait, so a long request
  * receives the API's 202 hand-off (which the SDK follows) instead of timing out.
@@ -264,6 +314,55 @@ export class Kloakd {
     this.parlyr = new ParlyrNamespace(this._transport);
     this.fetchyr = new FetchyrNamespace(this._transport);
     this.kolektr = new KolektrNamespace(this._transport);
+  }
+
+  /**
+   * A client for the organisation `apiKey` acts for, which it asks the API
+   * first (`GET /api/v1/auth/whoami`): no organisation id needed. Throws
+   * AuthenticationError (401) for an invalid key.
+   *
+   * @example
+   * ```typescript
+   * const client = await Kloakd.fromApiKey({ apiKey: process.env.KLOAKD_API_KEY! });
+   * console.log(client.organizationId);
+   * ```
+   */
+  static async fromApiKey(opts: Omit<KloakdOptions, 'organizationId'>): Promise<Kloakd> {
+    if (!opts.apiKey?.trim()) throw new Error('Kloakd: apiKey is required');
+    const probe = new HttpTransport({
+      apiKey: opts.apiKey,
+      organizationId: '',
+      baseUrl: opts.baseUrl ?? DEFAULT_BASE_URL,
+      timeout: opts.timeout ?? DEFAULT_TIMEOUT,
+      maxRetries: opts.maxRetries ?? DEFAULT_MAX_RETRIES,
+      ...(opts.fetchImpl !== undefined && { fetchImpl: opts.fetchImpl }),
+    });
+    const me = parseWhoAmI(await probe.getAbsolute(WHOAMI_PATH));
+    if (!me.organizationId) throw new Error('Kloakd: the API named no organisation for this key');
+    return new Kloakd({ ...opts, organizationId: me.organizationId });
+  }
+
+  /** The organisation this client acts for. */
+  get organizationId(): string {
+    return this._transport._organizationId;
+  }
+
+  /**
+   * The organisation this API key acts for: its id, slug, name, plan (the
+   * billing tier every route applies) and modules
+   * (`GET /api/v1/auth/whoami`). Not metered.
+   */
+  async whoami(): Promise<WhoAmI> {
+    return parseWhoAmI(await this._transport.getAbsolute(WHOAMI_PATH));
+  }
+
+  /**
+   * The organisation's data use this billing period: GB used, the plan's
+   * limit, what remains, top-ups and the bytes by kind of work
+   * (`GET activity/usage`). Not metered.
+   */
+  async usage(): Promise<Usage> {
+    return parseUsage(await this._transport.get('activity/usage'));
   }
 
   /**

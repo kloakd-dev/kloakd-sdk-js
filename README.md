@@ -32,6 +32,26 @@ const extraction = await client.kolektr.page('https://books.toscrape.com', {
 console.log(extraction.records); // [{ title: 'A Light in the Attic', price: '£51.77' }, ...]
 ```
 
+## Your organisation and data use
+
+Every route takes your organisation's id. `Kloakd.fromApiKey` asks the API
+which organisation the key acts for, so the key is all you need; `whoami()`
+and `usage()` are not metered:
+
+```typescript
+const client = await Kloakd.fromApiKey({ apiKey: process.env.KLOAKD_API_KEY! }); // GET /api/v1/auth/whoami
+const me = await client.whoami();
+console.log(me.organizationId, me.planTier, me.entitledModules);
+
+const used = await client.usage(); // GET activity/usage
+console.log(used.gbUsed, used.gbLimit, used.gbRemaining, used.byKindBytes);
+```
+
+`planTier` is the billing tier every route applies. `gbLimit` and
+`gbRemaining` are null on an unlimited plan; `allowed` is false when new
+work would be refused (`reason`, for example `gb_exhausted`). An invalid
+key throws `AuthenticationError`.
+
 ## Options
 
 | Option | Default | |
@@ -263,12 +283,17 @@ call `crawlAllPages(crawlId, { limit, includeGrouping })` for all of them.
 - `limit` is 1–1000 (the SDK sends 500 when unset; the API's own default is
   100). Outside that range the SDK throws `RangeError` before sending.
 - A cursor that is not the API's `nextCursor` (a non-negative integer) is a 422.
-- By default only fetched pages are listed, each under the page the crawl found
-  it on, and `total` matches the crawl's `totalPages`. `includeGrouping: true`
+- By default every page the crawl found is listed, fetched or not, each under
+  the page it was found on, and `total` matches the crawl's `totalPages`.
+  Whether a page was fetched is its `fetchStatus` (`fetched`, `unfetched`
+  with `fetchError`, or `not_requested`). `includeGrouping: true`
   also lists the tree's display-only grouping folders (`isGrouping` true on
   those nodes); they were never fetched. `webgrph.crawl(url, { includeGrouping: true })`
   loads its pages that way.
-- `totalPages` and `maxDepthReached` on a crawl count fetched pages only.
+- `totalPages` and `maxDepthReached` on a crawl count the pages it found
+  (not the grouping folders); `pagesFetched` and `pagesUnfetched` say how
+  many of them were fetched, so `totalPages` can be larger than
+  `pagesFetched` (a page found but not fetched, for example at `maxPages`).
 
 ```typescript
 const { nodes, nextCursor, total } = await client.webgrph.getCrawlPages(crawlId, { limit: 1000 });
@@ -278,7 +303,8 @@ const folders = tree.filter((n) => n.isGrouping);
 
 `client.webgrph.crawlStream(url)` streams the API's own pipeline events
 (`eventType`, `stageId`, `status`, `message`, `progressPct`, `metadata`,
-`error`, `sequence`, plus `crawlId`).
+`error`, `sequence`, plus `crawlId`). `type` is the same as `eventType`,
+under the name the Python SDK uses.
 
 ## Crawl, extract and download
 
@@ -351,6 +377,11 @@ const html = new TextDecoder().decode(await client.downloadArtifact(artifactId))
 
 A batch extracts a list of URLs, one item per URL, and holds one work slot
 until it ends. It needs a live key (a test key is refused with 403).
+
+`entityType` and `fields` ask the AI extractor for items of that kind: it
+decides the field names itself, and may not use yours. For exact fields,
+give CSS selectors instead:
+`{ extractionConfig: { selectors: { title: 'h1', price: '.price' } } }`.
 
 ```typescript
 const batch = await client.createBatchJob(

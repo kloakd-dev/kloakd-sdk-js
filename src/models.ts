@@ -42,6 +42,8 @@ export interface FetchResult {
 export interface PipelineEvent {
   /** pipeline_start, stage_start, stage_progress, pipeline_step, pipeline_complete, pipeline_error, … */
   eventType: string;
+  /** The same as `eventType`, under the name the Python SDK uses (`event.type`). */
+  type: string;
   stageId: string | null;
   status: string | null;
   message: string | null;
@@ -1063,4 +1065,50 @@ export interface Artifact {
   verified: boolean;
   /** The API path of the content (`GET artifacts/{artifact_id}/content`); null when the API did not send it. */
   contentUrl: string | null;
+}
+
+// ── Account ──────────────────────────────────────────────────────────────────
+
+/** The organisation an API key acts for (`client.whoami()`). */
+export interface WhoAmI {
+  organizationId: string;
+  organizationSlug: string | null;
+  organizationName: string | null;
+  /** The billing tier every route applies. */
+  planTier: string;
+  entitledModules: string[];
+  /** api_key, test_key or session. */
+  credential: string;
+  /** The whole response body. */
+  raw: Record<string, unknown>;
+}
+
+/** One billing period's data use. */
+export interface UsagePeriod {
+  periodStart: string | null;
+  periodEnd: string | null;
+  gbUsed: number;
+}
+
+/**
+ * The organisation's data use this billing period (`client.usage()`).
+ * `gbLimit` and `gbRemaining` are null on an unlimited plan; `allowed` is
+ * false when new work would be refused (`reason`, for example
+ * `gb_exhausted`). `byKindBytes` splits the bytes by kind of work.
+ */
+export interface Usage {
+  tier: string;
+  allowed: boolean;
+  reason: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  gbUsed: number;
+  gbLimit: number | null;
+  gbRemaining: number | null;
+  gbPct: number | null;
+  topupGbRemaining: number;
+  byKindBytes: Record<string, number>;
+  periods: UsagePeriod[];
+  /** The whole response body. */
+  raw: Record<string, unknown>;
 }

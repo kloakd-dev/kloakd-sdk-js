@@ -61,6 +61,9 @@ export type {
 export type {
   AnalyzeResult,
   Artifact,
+  Usage,
+  UsagePeriod,
+  WhoAmI,
   BatchJob,
   BatchJobItem,
   BatchJobResults,

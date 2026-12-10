@@ -3,6 +3,30 @@
 All notable changes to the KLOAKD TypeScript/JavaScript SDK are documented here.
 Only 0.1.0 and 0.4.0 were published to npm before 0.5.0; 0.2.0 and 0.3.0 were never released there.
 
+## [Unreleased]
+
+From the end-to-end test against the live API of 10 December 2026.
+
+### Added
+- `client.whoami()` (`GET /api/v1/auth/whoami`): the organisation the key
+  acts for (`WhoAmI`: `organizationId`, `organizationSlug`,
+  `organizationName`, `planTier`, `entitledModules`, `credential`, `raw`).
+- `client.usage()` (`GET activity/usage`): the billing period's data use
+  (`Usage`: `gbUsed`, `gbLimit`, `gbRemaining`, `gbPct`,
+  `topupGbRemaining`, `allowed`, `reason`, `byKindBytes`, `periods`, `raw`).
+- `await Kloakd.fromApiKey({ apiKey, ... })`: a client for the key's
+  organisation, asked of whoami, so no organisation id is needed;
+  `client.organizationId` names it. The whoami request is sent without
+  `X-Kloakd-Organization`.
+- A pipeline event (`crawlStream`) has `type`, the same as `eventType`,
+  as the Python SDK names it.
+
+### Fixed
+- README: `totalPages` counts every page the crawl found, fetched or not
+  (kobe-scraper `modules/webgrph/module.py` `CrawlResult`).
+- README: batch `fields` are a request to the AI extractor, which names
+  the fields itself; exact fields need `extractionConfig.selectors`.
+
 ## [0.8.0] — 2026-12-09
 
 ### Security: a hand-off is polled only on the base URL's origin (GAP-SEC-37)

@@ -55,7 +55,7 @@ describe('webgrph.crawlStream', () => {
     const out = [];
     for await (const e of makeClient(fetch).webgrph.crawlStream('https://example.com')) out.push(e);
     expect(out).toHaveLength(1);
-    expect(out[0]).toEqual({ eventType: 'pipeline_step', stageId: 'bfs', status: 'running', message: 'Crawling',
+    expect(out[0]).toEqual({ eventType: 'pipeline_step', type: 'pipeline_step', stageId: 'bfs', status: 'running', message: 'Crawling',
       progressPct: 3, metadata: {}, error: null, sequence: 7, crawlId: 'crawl-4' });
     expect(callUrl(fetch.mock.calls[1]!)).toContain('/webgrph/crawl/crawl-4/events');
   });
