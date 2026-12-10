@@ -3,7 +3,7 @@
 All notable changes to the KLOAKD TypeScript/JavaScript SDK are documented here.
 Only 0.1.0 and 0.4.0 were published to npm before 0.5.0; 0.2.0 and 0.3.0 were never released there.
 
-## [Unreleased]
+## [0.8.1] — 2026-12-10
 
 From the end-to-end test against the live API of 10 December 2026.
 
