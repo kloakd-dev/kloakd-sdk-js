@@ -17,6 +17,14 @@ Only 0.1.0 and 0.4.0 were published to npm before 0.5.0; 0.2.0 and 0.3.0 were ne
   `selector` (needs the API of 17 Dec 2026 or later); a number is an
   element number from the last look.
 - `BrowserStepError` and `ApprovalRequiredError` (`approvalId`).
+- Private sign-in: `client.browser.signIn(sessionId, { kind: 'password' | 'code',
+  signInId, waitS, link })` and `page.signIn(...)`. A person types the
+  username and password, or the one-time code, in the Kloakd dashboard or at
+  a one-time `signInUrl` (`link: true`); Kloakd types it into the page and
+  your code never sees it. `SignInRequiredError` (`signInId`, `signInUrl`,
+  `linkExpiresAt`) while no one has answered. `saveLogin(...)` keeps the
+  signed-in session as a saved login (`session_artifact_id`). Needs the API
+  with kobe-scraper PR 39 and `KLOAKD_BROWSER_SIGN_IN` on.
 
 ## [0.8.1] — 2026-12-10
 
