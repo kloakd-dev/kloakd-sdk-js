@@ -36,6 +36,8 @@ export type { RobotsAcknowledgementOption } from './_params.js';
 
 export { SDK_VERSION, USER_AGENT } from './_http.js';
 export { toSchemaSpec } from './modules/kolektr.js';
+export { BrowserNamespace, KloakdPage, BrowserStepError, ApprovalRequiredError, BROWSER_OPEN_WAIT_MS } from './modules/browser.js';
+export type { BrowserLook, OpenSessionOptions, Target } from './modules/browser.js';
 export type { ExtractSchema, ExtractHtmlOptions, FieldSpec, SchemaSpec, ShorthandField, PageOptions } from './modules/kolektr.js';
 export type { LoginSessionOptions, SiteDependency } from './modules/fetchyr.js';
 export type { FetchOptions, FetchAsyncOptions } from './modules/evadr.js';

@@ -3,6 +3,21 @@
 All notable changes to the KLOAKD TypeScript/JavaScript SDK are documented here.
 Only 0.1.0 and 0.4.0 were published to npm before 0.5.0; 0.2.0 and 0.3.0 were never released there.
 
+## [0.9.0] — Unreleased
+
+### Added
+- `client.browser`: browser sessions (`open`, `get`, `step`, `close`;
+  kobe-scraper `api/v1/browser_sessions.py`). `open` waits for a browser
+  still starting and keeps the `connect_url` of a `cdp: true` session.
+- `client.browser.page(...)` returns a `KloakdPage` with the common calls
+  of a Playwright `Page`: `goto`, `click`, `fill`, `type`, `press`,
+  `selectOption`, `scroll`, `waitForTimeout`, `goBack`, `reload`,
+  `title`, `url`, `text`, `screenshot`, `observe`, `keyboard.press`,
+  `close`. Selectors are Playwright selectors, sent as the step's
+  `selector` (needs the API of 17 Dec 2026 or later); a number is an
+  element number from the last look.
+- `BrowserStepError` and `ApprovalRequiredError` (`approvalId`).
+
 ## [0.8.1] — 2026-12-10
 
 From the end-to-end test against the live API of 10 December 2026.

@@ -623,6 +623,26 @@ Two 503 answers are not stops and cannot be acknowledged:
 
 `ROUTES.md` lists the API route behind each call.
 
+## Browser sessions and KloakdPage
+
+A browser session is a real browser on Kloakd's crawlers, through a residential exit, that you drive one step at a time. `client.browser.page()` opens one and gives it the common calls of a Playwright `Page`, so moving a script off its own Playwright is mostly an import change:
+
+```ts
+const page = await client.browser.page('https://example.com', { country: 'US' });
+await page.fill('input[name=q]', 'oolong'); // Playwright selectors: CSS, text=, xpath=, role=
+await page.click('text=Search');
+await page.press('input[name=q]', 'Enter');
+await page.selectOption('select#size', 'Large');
+console.log(await page.title(), page.url());
+const png = await page.screenshot();        // Uint8Array
+console.log(await page.text());             // the page as Markdown
+await page.close();
+```
+
+Each call is one Kloakd step: Kloakd's own browser does the work, so the page sees none of the commands bot checks detect in a client's own DevTools (CDP) connection. A step that pays or deletes throws `ApprovalRequiredError` until a person approves it in the dashboard (Browser sessions); send it again with `client.browser.step(page.sessionId, 'click', { selector, approval_id: err.approvalId })`. A step that cannot be done throws `BrowserStepError`.
+
+`client.browser.open()`, `get()`, `step()` and `close()` are the raw routes; `open(url, { cdp: true })` also gives a `connect_url` for your own Playwright, Puppeteer, Stagehand or Browser Use client, and `cdp_protected: true` holds back the commands bot checks detect.
+
 ## Errors
 
 Every error extends `KloakdError` (`statusCode`, `message`, `code`: the API's error code).

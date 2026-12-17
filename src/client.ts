@@ -39,6 +39,7 @@ import { EvadrNamespace } from './modules/evadr.js';
 import type { FetchOptions } from './modules/evadr.js';
 import { FetchyrNamespace } from './modules/fetchyr.js';
 import { KolektrNamespace, toSchemaSpec } from './modules/kolektr.js';
+import { BrowserNamespace } from './modules/browser.js';
 import type { ExtractSchema } from './modules/kolektr.js';
 import { NexusNamespace } from './modules/nexus.js';
 import { ParlyrNamespace } from './modules/parlyr.js';
@@ -291,6 +292,8 @@ export class Kloakd {
   readonly parlyr: ParlyrNamespace;
   readonly fetchyr: FetchyrNamespace;
   readonly kolektr: KolektrNamespace;
+  /** Browser sessions, and KloakdPage: a Playwright-like page over them. */
+  readonly browser: BrowserNamespace;
 
   private readonly _transport: HttpTransport;
 
@@ -314,6 +317,7 @@ export class Kloakd {
     this.parlyr = new ParlyrNamespace(this._transport);
     this.fetchyr = new FetchyrNamespace(this._transport);
     this.kolektr = new KolektrNamespace(this._transport);
+    this.browser = new BrowserNamespace(this._transport);
   }
 
   /**
