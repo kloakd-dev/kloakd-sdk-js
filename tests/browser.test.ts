@@ -2,7 +2,7 @@
  * Browser sessions and KloakdPage (0.9.0): each Playwright-like call is one
  * step of kobe-scraper's `…/browser/sessions/{id}/actions`.
  */
-import { ApprovalRequiredError, BrowserStepError, KloakdPage } from '../src/index.js';
+import { ApprovalRequiredError, BrowserStepError, KloakdPage, SignInRequiredError } from '../src/index.js';
 import { _setBrowserPollMs } from '../src/modules/browser.js';
 import { makeClient, mockFetchSequence, ORG_PREFIX, TEST_BASE_URL } from './helpers.js';
 
@@ -88,5 +88,65 @@ describe('KloakdPage', () => {
     const state = await makeClient(f).browser.open(undefined, { cdp: true });
     expect(state['status']).toBe('ready');
     expect(state['connect_url']).toBe('wss://x');
+  });
+
+  const ASKED = {
+    sign_in_id: 'si_1', status: 'pending', kind: 'password',
+    fields: ['username', 'password'], url: 'https://acme.test/login', domain: 'acme.test',
+  };
+
+  it('signs in privately: waits for a person, then returns what was filled', async () => {
+    const f = mockFetchSequence([
+      { body: { session_id: SID, status: 'ready', page: LOOK }, status: 201 },
+      {
+        body: {
+          ok: false, error: 'waiting for a person to sign in', needs_sign_in: ASKED,
+          sign_in_url: 'https://app.kloakd.dev/sign-in/si_1#token=t', link_expires_at: 1_800_000_000, page: LOOK,
+        },
+      },
+      { body: { ok: true, signed_in: { sign_in_id: 'si_1', kind: 'password', username: true, password: true }, page: { ...LOOK, title: 'Account' } } },
+      { body: { ok: true, saved_login: { session_artifact_id: 'art_9', domain: 'acme.test' }, page: LOOK } },
+    ]);
+    const page = await makeClient(f).browser.page();
+    const err = await page.signIn({ link: true, waitS: 30 }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(SignInRequiredError);
+    expect(err).toBeInstanceOf(BrowserStepError);
+    const e = err as SignInRequiredError;
+    expect(e.code).toBe('needs_sign_in');
+    expect(e.signInId).toBe('si_1');
+    expect(e.signIn.domain).toBe('acme.test');
+    expect(e.signInUrl).toBe('https://app.kloakd.dev/sign-in/si_1#token=t');
+    expect(e.linkExpiresAt).toBe(1_800_000_000);
+    expect(e.message).toContain('acme.test');
+
+    const done = await page.signIn({ signInId: e.signInId });
+    expect(done['password']).toBe(true);
+    expect(await page.title()).toBe('Account');
+    expect((await page.saveLogin())['session_artifact_id']).toBe('art_9');
+
+    const steps = calls(f).slice(1).map(([, init]) => JSON.parse(String(init.body)));
+    expect(steps).toEqual([
+      { action: 'sign_in', kind: 'password', wait_s: 30, link: true },
+      { action: 'sign_in', sign_in_id: 'si_1' },
+      { action: 'save_login' },
+    ]);
+  });
+
+  it('asks for a one-time code, names the dashboard without a link, and saves a login by URL', async () => {
+    const f = mockFetchSequence([
+      { body: { ok: false, needs_sign_in: { ...ASKED, kind: 'code' }, page: LOOK } },
+      { body: { ok: true, signed_in: { sign_in_id: 'si_1', code: true }, page: LOOK } },
+      { body: { ok: true, saved_login: { session_artifact_id: 'art_1' }, page: LOOK } },
+    ]);
+    const client = makeClient(f);
+    const err = (await client.browser.signIn(SID, { kind: 'code' }).catch((x: unknown) => x)) as SignInRequiredError;
+    expect(err.signInUrl).toBeUndefined();
+    expect(err.message).toContain('Kloakd dashboard');
+    const out = await client.browser.signIn(SID, { signInId: 'si_1' });
+    expect((out['signed_in'] as Record<string, unknown>)['code']).toBe(true);
+    expect((await client.browser.saveLogin(SID, 'https://acme.test/home'))['session_artifact_id']).toBe('art_1');
+    expect(JSON.parse(String(calls(f)[0]![1].body))).toEqual({ action: 'sign_in', kind: 'code' });
+    expect(JSON.parse(String(calls(f)[2]![1].body))).toEqual({ action: 'save_login', url: 'https://acme.test/home' });
+    await expect(client.browser.signIn(SID, { kind: 'sms' as 'code' })).rejects.toBeInstanceOf(TypeError);
   });
 });

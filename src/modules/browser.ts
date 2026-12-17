@@ -80,6 +80,63 @@ export class ApprovalRequiredError extends BrowserStepError {
   }
 }
 
+/** A sign-in waiting for a person (kobe-scraper `private_sign_in.public`); it holds no value. */
+export interface SignInRequest {
+  sign_in_id: string;
+  status?: string;
+  kind?: 'password' | 'code';
+  fields?: string[];
+  url?: string;
+  domain?: string;
+  asked_at?: number;
+  [key: string]: unknown;
+}
+
+/**
+ * A `signIn` step is waiting for a person to sign in privately: they type the
+ * username and password, or the one-time code, in the Kloakd dashboard
+ * (Browser sessions) or at `signInUrl` (a one-time link, when the step asked
+ * for `link: true`). Kloakd types it into the page; the values never reach
+ * your code. Call `signIn` again with `signInId` to wait more.
+ */
+export class SignInRequiredError extends BrowserStepError {
+  readonly signInId: string;
+  readonly signIn: SignInRequest;
+  readonly signInUrl: string | undefined;
+  readonly linkExpiresAt: number | undefined;
+  constructor(raw: Record<string, unknown>) {
+    const asked = (raw['needs_sign_in'] ?? {}) as SignInRequest;
+    const url = raw['sign_in_url'] as string | undefined;
+    super(
+      `waiting for a person to sign in to ${asked.domain ?? 'the site'} at ${url ?? 'the Kloakd dashboard'} (sign-in ${String(asked.sign_in_id)})`,
+      raw['page'] as BrowserLook | undefined,
+      'needs_sign_in',
+    );
+    this.name = 'SignInRequiredError';
+    this.signInId = String(asked.sign_in_id ?? '');
+    this.signIn = asked;
+    this.signInUrl = url;
+    this.linkExpiresAt = raw['link_expires_at'] as number | undefined;
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
+export interface SignInOptions {
+  /** A sign-in form (`password`, the default) or a one-time-code prompt (`code`). */
+  kind?: 'password' | 'code';
+  /** Wait again for a sign-in already asked for. */
+  signInId?: string;
+  /** How long the step waits for the person, in seconds (the API caps it). */
+  waitS?: number;
+  /** Also return a one-time `signInUrl` to send to the person who signs in. */
+  link?: boolean;
+}
+
+function signInArgs({ kind = 'password', signInId, waitS, link }: SignInOptions): Body {
+  if (kind !== 'password' && kind !== 'code') throw new TypeError('kind is "password" or "code"');
+  return { ...(signInId ? { sign_in_id: signInId } : { kind }), wait_s: waitS, link: link || undefined };
+}
+
 export interface OpenSessionOptions {
   country?: string;
   idle_s?: number;
@@ -106,6 +163,7 @@ function checked(raw: Body): Body {
   if (raw['ok'] === false) {
     const page = raw['page'] as BrowserLook | undefined;
     if (raw['needs_approval']) throw new ApprovalRequiredError(raw['needs_approval'] as Body, page);
+    if (raw['needs_sign_in']) throw new SignInRequiredError(raw);
     throw new BrowserStepError(String(raw['error'] ?? 'the step failed'), page);
   }
   return raw;
@@ -153,6 +211,25 @@ export class BrowserNamespace {
       stepBody(action, selector as Target | undefined, rest),
     );
     return checked(raw);
+  }
+
+  /**
+   * Have a person sign in privately at the page's sign-in form or one-time-code
+   * prompt. Returns the answer with `signed_in` (which fields were filled, never
+   * a value) and the new look. Throws SignInRequiredError while no one has
+   * answered: share its `signInUrl` (with `link: true`) or point the person to
+   * the dashboard, then call again with `signInId`.
+   */
+  async signIn(sessionId: string, options: SignInOptions = {}): Promise<Body> {
+    return this.step(sessionId, 'sign_in', signInArgs(options));
+  }
+
+  /**
+   * Keep the session's sign-in for the site (`url`, else the page's) as a saved
+   * login; returns `saved_login` with the `session_artifact_id` to pass to `open`.
+   */
+  async saveLogin(sessionId: string, url?: string): Promise<Body> {
+    return (await this.step(sessionId, 'save_login', { url }))['saved_login'] as Body;
   }
 
   async close(sessionId: string): Promise<Body> {
@@ -260,6 +337,16 @@ export class KloakdPage {
   async observe(): Promise<BrowserLook> {
     await this.step('observe');
     return this.look;
+  }
+
+  /** `client.browser.signIn` for this page; returns `signed_in`. */
+  async signIn(options: SignInOptions = {}): Promise<Body> {
+    return (await this.step('sign_in', undefined, signInArgs(options)))['signed_in'] as Body;
+  }
+
+  /** `client.browser.saveLogin` for this page. */
+  async saveLogin(url?: string): Promise<Body> {
+    return (await this.step('save_login', undefined, { url }))['saved_login'] as Body;
   }
 
   async close(): Promise<void> {
